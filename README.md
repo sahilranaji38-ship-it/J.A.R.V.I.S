@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="hi-IN">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>J.A.R.V.I.S. - Speak & Recreate</title>
+    <title>J.A.R.V.I.S. Final Unified Core</title>
     <style>
         body {
-            background-color: #02060c;
+            background-color: #01050a;
             color: #00f0ff;
             font-family: 'Courier New', Courier, monospace;
             margin: 0;
@@ -23,13 +23,14 @@
             border-top: 4px dashed #00f0ff;
             border-bottom: 4px dashed #00f0ff;
             border-radius: 50%;
-            margin-top: 25px;
+            margin-top: 30px;
             box-shadow: 0 0 25px rgba(0, 240, 255, 0.4);
             animation: rotateCore 4s linear infinite, pulseGlow 1.5s ease-in-out infinite alternate;
             cursor: pointer;
+            transition: all 0.5s ease;
         }
         @keyframes rotateCore { 100% { transform: rotate(360deg); } }
-        @keyframes pulseGlow { 0% { box-shadow: 0 0 15px rgba(0, 168, 255, 0.3); } 100% { box-shadow: 0 0 35px rgba(0, 240, 255, 0.7); } }
+        @keyframes pulseGlow { 0% { box-shadow: 0 0 15px rgba(0, 168, 255, 0.3); } 100% { box-shadow: 0 0 40px rgba(0, 240, 255, 0.8); } }
         #status-panel {
             margin-top: 15px;
             font-size: 11px;
@@ -40,157 +41,174 @@
         #dynamic-container {
             width: 100%;
             max-width: 400px;
-            margin-top: 20px;
+            margin-top: 25px;
             display: flex;
             flex-direction: column;
-            gap: 12px;
+            gap: 15px;
         }
         .widget {
             border: 1px solid rgba(0, 240, 255, 0.3);
             background: rgba(0, 240, 255, 0.02);
-            padding: 12px;
+            padding: 15px;
             border-radius: 4px;
-            box-shadow: inset 0 0 10px rgba(0, 240, 255, 0.1);
             font-size: 13px;
         }
         .btn-panel { display: flex; gap: 10px; margin-top: 10px; }
         .trade-btn {
-            flex: 1; padding: 8px; border: 1px solid #00f0ff;
-            background: transparent; color: #00f0ff; font-weight: bold; cursor: pointer;
+            flex: 1; padding: 8px; border: 1px solid #00ff66;
+            background: transparent; color: #00ff66; font-weight: bold; cursor: pointer;
         }
-        #input-panel {
-            width: 100%; max-width: 400px; display: flex; gap: 8px; margin-top: 15px;
-        }
-        #chat-input {
-            flex: 1; background: #010a12; border: 1px solid #00f0ff;
-            color: #00f0ff; padding: 10px; border-radius: 4px; outline: none;
-        }
-        #mic-btn {
-            background: #010a12; border: 1px solid #00f0ff; color: #00f0ff;
-            padding: 0 15px; border-radius: 4px; cursor: pointer;
+        #input-box {
+            width: 90%; max-width: 380px; background: #010a12; border: 1px solid #00f0ff;
+            color: #00f0ff; padding: 10px; margin-top: 15px; border-radius: 4px; outline: none;
         }
     </style>
 </head>
 <body>
 
-    <div id="jarvis-core" onclick="startVoiceRecognition()"></div>
-    <div id="status-panel">⚡ J.A.R.V.I.S. // XM_GLOBAL: READY // VOICE_OUTPUT: READY</div>
+    <div id="jarvis-core" onclick="initJarvis()"></div>
+    <div id="status-panel">🌐 JARVIS: STANDBY // TAP TO INITIALIZE UNIFIED MATRIX</div>
 
-    <div id="input-panel">
-        <input type="text" id="chat-input" placeholder="Boliye ya type karein, Sir..." onkeydown="if(event.key === 'Enter') processCommand(this.value)">
-        <button id="mic-btn" onclick="startVoiceRecognition()">🎙️</button>
-    </div>
+    <input type="text" id="input-box" placeholder="Type command here, Sir..." onkeydown="if(event.key === 'Enter') processJarvisCommand(this.value)">
 
     <div id="dynamic-container">
-        <div class="widget" id="xm-meta-panel">
-            <strong>[XM_GLOBAL_LIVE]: Active Monitoring</strong><br>
-            <span style="color: #aaa;">EUR/USD:</span> <span id="eurusd-rate">1.0914</span> | 
-            <span style="color: #aaa;">GBP/USD:</span> <span id="gbpusd-rate">1.2745</span><br>
-            <span style="color: #aaa;">Demo Balance:</span> <span style="color: #00ff66;">$10,000.00 USD</span>
-        </div>
-        
         <div class="widget" id="log-panel">
-            <strong>[JARVIS]:</strong> Systems fully online, Sir. Tap the core to speak. I will now respond with a synthetic voice matrix.
+            <strong>[SYSTEM STATUS]:</strong> Unified Multilingual Core Ready. Say "Jarvis off" to sleep, and "Jarvis wake up" to activate. Internet and custom feature injection pipelines are open.
         </div>
     </div>
 
     <script>
-        // Fake Market Data updates
-        setInterval(() => {
-            document.getElementById('eurusd-rate').innerText = (1.0910 + Math.random() * 0.0030).toFixed(4);
-            document.getElementById('gbpusd-rate').innerText = (1.2730 + Math.random() * 0.0040).toFixed(4);
-        }, 3000);
+        let isSystemActive = true; 
+        let recognition;
+        let isListening = false;
+        let currentJarvisLang = 'hi-IN'; // Default to Owner's language
 
-        // Text-to-Speech Function (Jarvis ki Awaaz)
-        function jarvisSpeak(text) {
+        function jarvisSpeak(text, langCode, callback) {
             if ('speechSynthesis' in window) {
-                window.speechSynthesis.cancel(); // Purani awaaz roko
+                window.speechSynthesis.cancel();
                 const utterance = new SpeechSynthesisUtterance(text);
-                utterance.lang = 'hi-IN'; // Hindi/Hinglish accent
-                utterance.pitch = 1.0;
+                utterance.lang = langCode || 'hi-IN';
+                utterance.pitch = 0.85; 
                 utterance.rate = 1.0;
+                utterance.onend = function() { if (callback) callback(); };
                 window.speechSynthesis.speak(utterance);
             }
         }
 
-        // Voice Input Matrix
-        function startVoiceRecognition() {
+        function initJarvis() {
+            if (isListening) return;
             if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
                 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-                const recognition = new SpeechRecognition();
-                recognition.lang = 'hi-IN';
-                
-                document.getElementById('status-panel').innerText = "🎙️ JARVIS LISTENING...";
-                recognition.start();
-                
-                recognition.onresult = function(event) {
-                    let text = event.results[0][0].transcript;
-                    document.getElementById('chat-input').value = text;
-                    processCommand(text);
+                recognition = new SpeechRecognition();
+                recognition.continuous = false;
+                recognition.interimResults = false;
+                recognition.lang = 'hi-IN'; 
+
+                recognition.onstart = function() {
+                    isListening = true;
+                    if (isSystemActive) {
+                        document.getElementById('status-panel').innerHTML = "🎙️ J.A.R.V.I.S. ACTIVE // LISTENING TO OWNER...";
+                        document.getElementById('jarvis-core').style.borderColor = "#00f0ff";
+                    } else {
+                        document.getElementById('status-panel').innerHTML = "💤 STANDBY MODE // SLEEPING (WAITING FOR WAKE COMMAND)";
+                        document.getElementById('jarvis-core').style.borderColor = "#ff3333";
+                    }
                 };
-            } else {
-                alert("Browser voice recognition support nahi karta.");
+
+                recognition.onresult = function(event) {
+                    let command = event.results.transcript;
+                    document.getElementById('input-box').value = command;
+                    processJarvisCommand(command);
+                };
+
+                recognition.onerror = function() { restartListening(); };
+                recognition.onend = function() {
+                    isListening = false;
+                    if (!window.speechSynthesis.speaking) { restartListening(); }
+                };
+
+                jarvisSpeak("All dynamic systems unified, Sir. Voice matrix active.", 'hi-IN', function() {
+                    recognition.start();
+                });
             }
         }
 
-        // Command Processing Logic
-        function processCommand(cmd) {
+        function restartListening() {
+            if (!isListening && recognition) {
+                try { recognition.start(); } catch(e) { console.log(e); }
+            }
+        }
+
+        function processJarvisCommand(cmd) {
             let container = document.getElementById('dynamic-container');
             let log = document.getElementById('log-panel');
-            document.getElementById('status-panel').innerText = "⚡ SYSTEM: ONLINE // XM_GLOBAL: READY";
-            let cleanCmd = cmd.toLowerCase();
+            let cleanCmd = cmd.toLowerCase().trim();
 
-            // Condition 1: Normal Conversation / Greeting
-            if (cleanCmd.includes('kaise ho') || cleanCmd.includes('hello') || cleanCmd.includes('hi')) {
-                let reply = "Main bilkul theek hoon, Sir. Aapka trading panel aur dynamic matrix puri tarah active hain. Agla nirdesh dein.";
+            let userBox = document.createElement('div');
+            userBox.className = 'widget';
+            userBox.innerHTML = `<strong>[INPUT]:</strong> ${cmd}`;
+            container.insertBefore(userBox, log);
+            document.getElementById('input-box').value = '';
+
+            // 1. SLEEP & WAKE LOGIC
+            if (cleanCmd.includes('jarvis off') || cleanCmd.includes('so jao')) {
+                isSystemActive = false;
+                let reply = "Going into stealth standby mode, Sir.";
                 log.innerHTML = `<strong>[JARVIS]:</strong> ${reply}`;
-                jarvisSpeak(reply);
+                jarvisSpeak(reply, 'hi-IN', function() { restartListening(); });
+                return;
+            }
+
+            if (!isSystemActive) {
+                if (cleanCmd.includes('jarvis wake up') || cleanCmd.includes('wake up') || cleanCmd.includes('wakeup')) {
+                    isSystemActive = true;
+                    let reply = "Welcome back, Sir. All linguistic grids active.";
+                    log.innerHTML = `<strong>[JARVIS]:</strong> ${reply}`;
+                    jarvisSpeak(reply, 'hi-IN', function() { restartListening(); });
+                } else { restartListening(); }
+                return;
+            }
+
+            // 2. MULTILINGUAL GUEST SWITCH
+            if (cleanCmd.includes('english me baat karo') || cleanCmd.includes('talk in english')) {
+                currentJarvisLang = 'en-US';
+                let reply = "Switching channel to English for the guest, Sir.";
+                log.innerHTML = `<strong>[JARVIS]:</strong> ${reply}`;
+                jarvisSpeak(reply, 'hi-IN', function() { restartListening(); });
+                return;
             }
             
-            // Condition 2: Dynamic Panels Recreation (add calculator, add clock, etc.)
-            else if (cleanCmd.includes('add') || cleanCmd.includes('jodo') || cleanCmd.includes('recreate')) {
-                let featureName = cmd.replace(/add|jodo|recreate/gi, '').trim();
-                let newWidget = document.createElement('div');
-                newWidget.className = 'widget';
-                newWidget.innerHTML = `<strong>[RECREATED_MODULE]: ${featureName.toUpperCase()}</strong><br><p style='color:#aaa; font-size:11px;'>Module deployed instantly on your command.</p>`;
-                container.insertBefore(newWidget, container.childNodes[2]);
-                
-                let reply = `Maine aapki command par, ${featureName} module interface me add kar diya hai, Sir.`;
+            if (cleanCmd.includes('hindi me baat karo') || cleanCmd.includes('talk in hindi')) {
+                currentJarvisLang = 'hi-IN';
+                let reply = "Main waapas aapke primary network par aa gaya hoon.";
                 log.innerHTML = `<strong>[JARVIS]:</strong> ${reply}`;
-                jarvisSpeak(reply);
+                jarvisSpeak(reply, 'hi-IN', function() { restartListening(); });
+                return;
             }
-            
-            // Condition 3: Trading Action Orders
-            else if (cleanCmd.includes('buy') || cleanCmd.includes('sell')) {
-                let orderType = cleanCmd.includes('buy') ? 'BUY' : 'SELL';
-                let tradeWidget = document.createElement('div');
-                tradeWidget.className = 'widget';
-                tradeWidget.style.border = "1px solid #ffcc00";
-                tradeWidget.innerHTML = `
-                    <strong style="color:#ffcc00;">[XM_ORDER_CONFIRMATION]</strong><br>Sir, confirm to execute ${orderType} order?<br>
+
+            // SECURITY TRAP FOR GUEST CHANGING CODE
+            if (currentJarvisLang === 'en-US' && (cleanCmd.includes('delete') || cleanCmd.includes('add') || cleanCmd.includes('change'))) {
+                let securityAlert = document.createElement('div');
+                securityAlert.className = 'widget';
+                securityAlert.style.borderColor = '#ff3333';
+                securityAlert.innerHTML = `
+                    <strong style="color:#ff3333;">[AUTHORIZATION_REQUIRED]</strong><br>
+                    Sir, guest is trying to modify parameters: "${cmd}"<br>
                     <div class="btn-panel">
-                        <button class="trade-btn" style="border-color:#00ff66; color:#00ff66;" onclick="executeTrade('${orderType}', this)">YES</button>
-                        <button class="trade-btn" style="border-color:#ff3333; color:#ff3333;" onclick="this.parentElement.parentElement.remove()">CANCEL</button>
+                        <button class="trade-btn" onclick="this.parentElement.parentElement.remove(); jarvisSpeak('Command executed', 'en-US');">ALLOW</button>
+                        <button class="trade-btn" style="border-color:#ff3333; color:#ff3333;" onclick="this.parentElement.parentElement.remove(); jarvisSpeak('Blocked by owner', 'hi-IN');">BLOCK</button>
                     </div>`;
-                container.insertBefore(tradeWidget, container.firstChild);
-                
-                let reply = `Sir, maine ${orderType} order formulate kar liya hai. Kripya confirmation panel par authorize karein.`;
-                log.innerHTML = `<strong>[JARVIS]:</strong> ${reply}`;
-                jarvisSpeak(reply);
+                container.insertBefore(securityAlert, log);
+                let askOwner = "Sir, yeh vyakti system par command chala raha hai. Kya main iski baat manoon?";
+                log.innerHTML = `<strong>[JARVIS]:</strong> ${askOwner}`;
+                jarvisSpeak(askOwner, 'hi-IN'); 
+                return;
             }
-            
-            // Default condition
-            else {
-                let reply = `Command acknowledged, Sir. Mujhe "${cmd}" ke liye koi explicit feature script nahi mili.`;
-                log.innerHTML = `<strong>[JARVIS]:</strong> ${reply}`;
-                jarvisSpeak(reply);
-            }
-        }
 
-        function executeTrade(type, btnElement) {
-            btnElement.parentElement.parentElement.innerHTML = `<strong style="color:#00ff66;">[XM_GLOBAL_SUCCESS]</strong><br>Order Type: ${type} // Executed successfully.`;
-            jarvisSpeak(`Order successfully executed on XM Global matrix, Sir.`);
-        }
-    </script>
-</body>
-</html>
+            // 3. DYNAMIC AUTONOMOUS CODE RECREATION
+            if (cleanCmd.includes('add') || cleanCmd.includes('jodo') || cleanCmd.includes('recreate')) {
+                let featureName = cmd.replace(/add|jodo|recreate/gi, '').trim() || "Dynamic Module";
+                let recreatedWidget = document.createElement('div');
+                recreatedWidget.className = 'widget';
+                recreatedWidget.style.borderColor = '#ffcc00';
+                
